@@ -7,7 +7,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f5f3ee,#101311);--card:light-dark(#fff,#191e1a);--ink:light-dark(#18201a,#eef1eb);--mut:light-dark(#566058,#a4ada5);--line:light-dark(#e1ddd3,#2b332d);--pitch:light-dark(#1d4a2b,#0f2b19);--tom:light-dark(#c9381f,#f2654a);--cc:light-dark(#d9951a,#f0b440);--fat:light-dark(#3a8048,#7cc07d);--soft:light-dark(#efece4,#1f2621)}
+:root{--bg:#f5f3ee;--card:#fff;--ink:#18201a;--mut:#566058;--line:#e1ddd3;--pitch:#1d4a2b;--tom:#c9381f;--cc:#d9951a;--fat:#3a8048;--soft:#efece4}
+@media(prefers-color-scheme:dark){:root{--bg:#101311;--card:#191e1a;--ink:#eef1eb;--mut:#a4ada5;--line:#2b332d;--pitch:#0f2b19;--tom:#f2654a;--cc:#f0b440;--fat:#7cc07d;--soft:#1f2621}}
+:root[data-theme=light]{--bg:#f5f3ee;--card:#fff;--ink:#18201a;--mut:#566058;--line:#e1ddd3;--pitch:#1d4a2b;--tom:#c9381f;--cc:#d9951a;--fat:#3a8048;--soft:#efece4}:root[data-theme=dark]{--bg:#101311;--card:#191e1a;--ink:#eef1eb;--mut:#a4ada5;--line:#2b332d;--pitch:#0f2b19;--tom:#f2654a;--cc:#f0b440;--fat:#7cc07d;--soft:#1f2621}
+:root{color-scheme:light dark}
+
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:20px}
@@ -186,7 +190,7 @@ ail:{n:'ail',k:0,p:0,c:0,f:0,a:'fl',u:[5,'gousse d’ail','gousses d’ail',1],b
 citron:{n:'citron',k:0,p:0,c:0,f:0,a:'fl',u:[100,'citron','citrons',.5]},
 gingembre:{n:'gingembre frais',a:'fl',sp:1},curry:{n:'curry',a:'ec',sp:1},cumin:{n:'cumin',a:'ec',sp:1},curcuma:{n:'curcuma',a:'ec',sp:1},paprika:{n:'paprika fumé',a:'ec',sp:1},herbes:{n:'herbes de Provence',a:'ec',sp:1},rasel:{n:'ras el hanout',a:'ec',sp:1},cannelle:{n:'cannelle',a:'ec',sp:1},soja:{n:'sauce soja',a:'ec',sp:1},moutarde:{n:'moutarde',a:'ec',sp:1},levure:{n:'levure chimique',a:'ec',sp:1}
 };
-for(const f of Object.values(F)){f.k??=0;f.p??=0;f.c??=0;f.f??=0}
+for(const f of Object.values(F)){for(const x of['k','p','c','f'])if(f[x]==null)f[x]=0}
 // Recettes : i = [aliment, grammes pour une portion de base, groupe ajusté (p protéines, c glucides, f lipides), 'j' = cuit le jour même]
 const R=[
 {id:'curry',n:'Poulet curry coco et riz',t:'plat',g:['batch'],tm:'30 min',i:[['poulet',170,'p'],['riz',125,'c'],['courgette',100],['carotte',80],['epinards',70],['coco',60,'f'],['huile',5,'f'],['oignon',40],['ail',5]],sp:['curry','gingembre'],st:['Rince le riz et cuis-le 11 min dans deux fois son volume d’eau salée, puis laisse gonfler 5 min à couvert.','Émince l’oignon et fais-le revenir 3 min dans l’huile avec l’ail et 1 c. à c. de gingembre râpé.','Ajoute le poulet coupé en dés et 2 c. à c. de curry, fais dorer 5 min.','Ajoute les légumes en morceaux, couvre et laisse cuire 8 min.','Verse le lait de coco, laisse mijoter 3 min, sale.','Répartis riz et curry dans les boîtes selon la répartition.']},
