@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nutrition sportive</title>
+<meta name="claude:search" content="Application de nutrition sportive qui calcule la dépense calorique et les macros jour par jour à partir d'un profil et d'une semaine d'entraînement. Elle génère des repas pesés au gramme avec recettes et étapes, propose une autre recette d'un tap, planifie deux sessions de batch cooking et produit une liste de courses par rayon à cocher. Planificateur de repas pour sportif, aux couleurs d'un terrain de rugby.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nutrition"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1d4a2b"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f3ee,#101311);--card:light-dark(#fff,#191e1a);--ink:light-dark(#18201a,#eef1eb);--mut:light-dark(#566058,#a4ada5);--line:light-dark(#e1ddd3,#2b332d);--pitch:light-dark(#1d4a2b,#0f2b19);--tom:light-dark(#c9381f,#f2654a);--cc:light-dark(#d9951a,#f0b440);--fat:light-dark(#3a8048,#7cc07d);--soft:light-dark(#efece4,#1f2621)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cc);outline-offset:2px}
+.band{background:var(--pitch);color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) max(4vw,16px,env(safe-area-inset-right,0px)) 18px max(4vw,16px,env(safe-area-inset-left,0px))}
+.band .in{max-width:980px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(32px,7vw,48px)}
+.top p{margin:0;color:#cfe0d2;font-size:15px}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,1.2vw,12px);margin-top:16px}
+#week button{background:none;border:0;padding:6px 2px 8px;border-radius:10px;color:#fff;display:flex;flex-direction:column;align-items:stretch;gap:6px;min-height:44px}
+#week button[aria-pressed=true]{background:rgba(255,255,255,.12)}
+.col{height:clamp(110px,26vw,190px);display:flex;flex-direction:column;justify-content:flex-end}
+.stk{display:flex;flex-direction:column;border-radius:6px 6px 2px 2px;overflow:hidden}
+.stk i{display:block}
+.wl{font-size:13px;line-height:1.2;text-align:center}
+.wl b{display:block;font-family:"Barlow Condensed";font-size:17px}
+.wl span{color:#cfe0d2}
+.key{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:#cfe0d2}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+main{max-width:860px;margin:auto;padding:20px max(4vw,16px) 30px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;text-decoration:none;color:var(--mut);font-size:14px;font-weight:600;gap:2px}
+nav.tabs a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs a[aria-current=page]{color:var(--tom)}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dh h2{font-size:clamp(32px,6vw,44px)}
+.arr{display:flex;gap:6px}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+.ib svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2}
+.sum{font-size:17px;margin:6px 0 2px}
+.sum b{font-size:22px;font-family:"Barlow Condensed"}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.macros{display:grid;gap:8px;margin:16px 0 8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.mr{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px}
+.agenda{display:grid;gap:12px;margin-top:18px}
+.ev{display:flex;gap:12px;align-items:center;padding:4px 4px;color:var(--mut);font-size:15px}
+.ev .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.ev b{color:var(--ink)}
+.meal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.mh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.mh .tm{font-family:"Barlow Condensed";font-weight:700;font-size:20px;color:var(--ink)}
+.tag{background:var(--soft);border-radius:20px;padding:1px 10px;font-size:13px;font-weight:600;color:var(--ink)}
+.tag.b{background:var(--cc);color:#1b1407}
+.meal h3{font-size:25px;margin:6px 0 4px}
+.mac{font-size:14px;color:var(--mut)}
+.mac b{color:var(--ink)}
+ul.ing{margin:10px 0 6px;padding-left:20px}
+ul.ing li{margin:2px 0}
+.jour{color:var(--mut);font-size:14px}
+details{margin-top:8px}
+summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+ol{padding-left:22px;margin:8px 0}
+ol li{margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.btn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.btn.pri{background:var(--tom);border-color:var(--tom);color:#fff}
+section.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:16px}
+section.card>h3{font-size:26px}
+.sec h2{font-size:34px;margin-top:6px}
+.lead{font-size:17px;max-width:66ch}
+.dish{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.dish h4{font-family:"Barlow Condensed";font-size:23px;margin:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 24px}
+.cols h5{margin:12px 0 2px;font-size:15px}
+.rep{display:grid;gap:6px;margin-top:6px}
+.rep div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;font-size:15px;background:var(--soft);border-radius:10px;padding:8px 10px}
+.aisle h3{font-size:22px;margin:18px 0 6px}
+.chk{display:flex;gap:12px;align-items:center;min-height:44px;padding:4px 2px;border-bottom:1px solid var(--line)}
+.chk input{width:22px;height:22px;accent-color:var(--tom);flex:none}
+.chk.on span{text-decoration:line-through;color:var(--mut)}
+.chk small{color:var(--mut);margin-left:auto;font-size:14px;text-align:right}
+.prog{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;background:var(--tom)}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input[type=number],input[type=time],select{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;width:100%}
+.day{border-top:1px solid var(--line);padding:12px 0}
+.day h4{font-family:"Barlow Condensed";font-size:22px;margin:0 0 6px}
+.wk{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.wk label.f{width:120px}
+.sw{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+.sw input{width:22px;height:22px;accent-color:var(--tom)}
+.ses{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--bg);font-size:15px}
+.chip[aria-pressed=true]{background:var(--tom);border-color:var(--tom);color:#fff;text-decoration:line-through}
+.note{font-size:14px;color:var(--mut);margin-top:8px}
+.warn{background:var(--soft);border-radius:12px;padding:12px;margin-top:12px}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:22px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+@media(min-width:900px){nav.tabs{position:sticky;top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);padding:0 calc(50% - 430px)}nav.tabs a{flex-direction:row;gap:8px;font-size:16px}body{padding-bottom:0}#toast{bottom:30px}}
+</style></head><body>
+<header class="band"><div class="in">
+<div class="top"><h1>Nutrition sportive</h1><p id="sub">Ta semaine, ta dépense, tes repas</p></div>
+<div id="week" role="group" aria-label="Choisir un jour"></div>
+<div class="key"><span><i style="background:#f2b63c"></i>Glucides</span><span><i style="background:#ff8466"></i>Protéines</span><span><i style="background:#a9d6a0"></i>Lipides</span><span>Hauteur : dépense du jour</span></div>
+</div></header>
+<nav class="tabs" aria-label="Sections">
+<a href="#jour" data-v="jour"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Repas</a>
+<a href="#batch" data-v="batch"><svg viewBox="0 0 24 24"><path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 10h20M9 6c0-1 1-2 0-3M13 6c0-1 1-2 0-3"/></svg>Batch</a>
+<a href="#courses" data-v="courses"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Courses</a>
+<a href="#reglages" data-v="reglages"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Réglages</a>
+</nav>
+<main id="view"><p>Chargement…</p></main>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const AIS={vp:'Viandes, poissons, œufs',cr:'Crèmerie',fl:'Fruits et légumes',su:'Surgelés',fe:'Féculents et légumineuses',bo:'Boulangerie',ep:'Épicerie',ec:'Épices et condiments'};
+const F={
+poulet:{n:'blanc de poulet',k:110,p:23,c:0,f:1.5,a:'vp',s:10},
+dinde:{n:'escalope de dinde',k:105,p:23,c:0,f:1.2,a:'vp',s:10},
+boeuf:{n:'bœuf haché 5 %',k:125,p:21,c:0,f:5,a:'vp',s:10},
+saumon:{n:'pavé de saumon',k:200,p:20,c:0,f:13,a:'vp',s:10},
+cabillaud:{n:'dos de cabillaud',k:80,p:18,c:0,f:.7,a:'vp',s:10},
+jambon:{n:'jambon blanc',k:110,p:20,c:1,f:3,a:'vp',s:10,b:[40,'tranche','tranches']},
+oeuf:{n:'œufs',k:143,p:12.6,c:.7,f:9.5,a:'vp',u:[55,'œuf','œufs',1]},
+thon:{n:'thon au naturel égoutté',k:110,p:25,c:0,f:1,a:'ep',s:10,b:[140,'boîte de thon','boîtes de thon']},
+tofu:{n:'tofu ferme',k:120,p:13,c:2,f:7,a:'cr',s:10},
+skyr:{n:'skyr nature',k:60,p:10.5,c:4,f:.2,a:'cr',s:10},
+fblanc:{n:'fromage blanc 0 %',k:47,p:7.5,c:4,f:.1,a:'cr',s:10},
+lait:{n:'lait demi-écrémé',k:46,p:3.3,c:4.8,f:1.6,a:'cr',s:10,l:1},
+parmesan:{n:'parmesan',k:400,p:33,c:0,f:29,a:'cr',s:5},
+feta:{n:'feta',k:265,p:14,c:1,f:21,a:'cr',s:5},
+avoine:{n:'flocons d’avoine',k:372,p:13.5,c:58.7,f:7,a:'fe',s:5},
+riz:{n:'riz basmati',k:355,p:8,c:78,f:.8,a:'fe',s:5},
+pates:{n:'pâtes complètes',k:350,p:13,c:64,f:2.5,a:'fe',s:5},
+quinoa:{n:'quinoa',k:368,p:14,c:64,f:6,a:'fe',s:5},
+semoule:{n:'semoule complète',k:350,p:12,c:68,f:2,a:'fe',s:5},
+lentilles:{n:'lentilles corail',k:340,p:24,c:50,f:1.5,a:'fe',s:5},
+haricots:{n:'haricots rouges égouttés',k:110,p:8,c:15,f:.5,a:'fe',s:10,b:[250,'boîte de 400 g','boîtes de 400 g']},
+poischiches:{n:'pois chiches égouttés',k:130,p:7,c:17,f:2.5,a:'fe',s:10,b:[265,'boîte de 400 g','boîtes de 400 g']},
+pain:{n:'pain complet',k:245,p:9,c:43,f:3.5,a:'bo',s:10},
+tortilla:{n:'tortillas de blé',k:300,p:8,c:50,f:7,a:'bo',u:[60,'tortilla de blé','tortillas de blé',1]},
+galette:{n:'galettes de riz',k:380,p:8,c:80,f:3,a:'ep',u:[8,'galette de riz','galettes de riz',1]},
+patate:{n:'patate douce',k:86,p:1.6,c:20,f:.1,a:'fl',s:10},
+pdt:{n:'pommes de terre',k:80,p:2,c:17,f:.1,a:'fl',s:10},
+banane:{n:'bananes',k:90,p:1.1,c:21,f:.3,a:'fl',u:[120,'banane','bananes',.5],h:1},
+pomme:{n:'pommes',k:52,p:.3,c:12,f:.2,a:'fl',u:[150,'pomme','pommes',.5],h:1},
+fruitsr:{n:'fruits rouges surgelés',k:45,p:1,c:8,f:.3,a:'su',s:10},
+dattes:{n:'dattes',k:280,p:2.5,c:66,f:.4,a:'ep',s:5},
+compote:{n:'compote sans sucre ajouté',k:70,p:.3,c:16,f:.2,a:'ep',u:[90,'gourde de compote','gourdes de compote',1]},
+miel:{n:'miel',k:320,p:.3,c:80,f:0,a:'ep',s:5},
+amandes:{n:'amandes',k:600,p:21,c:7,f:52,a:'ep',s:5},
+cacahuete:{n:'beurre de cacahuète',k:600,p:25,c:15,f:50,a:'ep',s:5},
+chocolat:{n:'chocolat noir 70 %',k:570,p:8,c:33,f:42,a:'ep',s:5},
+sesame:{n:'graines de sésame',k:580,p:18,c:12,f:50,a:'ep',s:5},
+huile:{n:'huile d’olive',k:900,p:0,c:0,f:100,a:'ep',s:5,mx:15},
+coco:{n:'lait de coco léger',k:75,p:.7,c:2,f:7,a:'ep',s:10,l:1,mx:120},
+coulis:{n:'coulis de tomate',k:35,p:1.5,c:6,f:.3,a:'ep',s:10},
+avocat:{n:'avocat',k:160,p:2,c:2,f:15,a:'fl',s:10,b:[140,'avocat','avocats']},
+courgette:{n:'courgette',k:17,p:1.2,c:2,f:.3,a:'fl',s:10,b:[200,'courgette','courgettes']},
+carotte:{n:'carotte',k:40,p:.8,c:7.5,f:.2,a:'fl',s:10,b:[100,'carotte','carottes']},
+epinards:{n:'épinards',k:25,p:2.8,c:1.5,f:.4,a:'fl',s:10},
+brocoli:{n:'brocoli',k:34,p:2.8,c:4,f:.4,a:'fl',s:10},
+poivron:{n:'poivron',k:30,p:1,c:5,f:.3,a:'fl',s:10,b:[150,'poivron','poivrons']},
+butternut:{n:'courge butternut',k:45,p:1,c:10,f:.1,a:'fl',s:10},
+hverts:{n:'haricots verts',k:30,p:2,c:4,f:.2,a:'su',s:10},
+celeri:{n:'céleri branche',k:16,p:.7,c:3,f:.2,a:'fl',s:10},
+tomate:{n:'tomate',k:18,p:.9,c:3,f:.2,a:'fl',s:10,b:[120,'tomate','tomates']},
+concombre:{n:'concombre',k:14,p:.7,c:2.5,f:.1,a:'fl',s:10,b:[300,'concombre','concombres']},
+chou:{n:'chou rouge',k:30,p:1.4,c:5,f:.2,a:'fl',s:10},
+salade:{n:'salade verte',k:15,p:1.3,c:1.5,f:.2,a:'fl',s:10},
+oignon:{n:'oignon',k:40,p:1.2,c:8,f:.1,a:'fl',s:10,b:[120,'oignon','oignons']},
+ail:{n:'ail',k:0,p:0,c:0,f:0,a:'fl',u:[5,'gousse d’ail','gousses d’ail',1],b:[50,'tête d’ail','têtes d’ail']},
+citron:{n:'citron',k:0,p:0,c:0,f:0,a:'fl',u:[100,'citron','citrons',.5]},
+gingembre:{n:'gingembre frais',a:'fl',sp:1},curry:{n:'curry',a:'ec',sp:1},cumin:{n:'cumin',a:'ec',sp:1},curcuma:{n:'curcuma',a:'ec',sp:1},paprika:{n:'paprika fumé',a:'ec',sp:1},herbes:{n:'herbes de Provence',a:'ec',sp:1},rasel:{n:'ras el hanout',a:'ec',sp:1},cannelle:{n:'cannelle',a:'ec',sp:1},soja:{n:'sauce soja',a:'ec',sp:1},moutarde:{n:'moutarde',a:'ec',sp:1},levure:{n:'levure chimique',a:'ec',sp:1}
+};
+for(const f of Object.values(F)){f.k??=0;f.p??=0;f.c??=0;f.f??=0}
+// Recettes : i = [aliment, grammes pour une portion de base, groupe ajusté (p protéines, c glucides, f lipides), 'j' = cuit le jour même]
+const R=[
+{id:'curry',n:'Poulet curry coco et riz',t:'plat',g:['batch'],tm:'30 min',i:[['poulet',170,'p'],['riz',125,'c'],['courgette',100],['carotte',80],['epinards',70],['coco',60,'f'],['huile',5,'f'],['oignon',40],['ail',5]],sp:['curry','gingembre'],st:['Rince le riz et cuis-le 11 min dans deux fois son volume d’eau salée, puis laisse gonfler 5 min à couvert.','Émince l’oignon et fais-le revenir 3 min dans l’huile avec l’ail et 1 c. à c. de gingembre râpé.','Ajoute le poulet coupé en dés et 2 c. à c. de curry, fais dorer 5 min.','Ajoute les légumes en morceaux, couvre et laisse cuire 8 min.','Verse le lait de coco, laisse mijoter 3 min, sale.','Répartis riz et curry dans les boîtes selon la répartition.']},
+{id:'bolo',n:'Bolognaise de bœuf et pâtes complètes',t:'plat',g:['batch'],tm:'30 min',i:[['boeuf',150,'p'],['pates',130,'c','j'],['coulis',150],['carotte',60],['courgette',60],['celeri',30],['huile',5,'f'],['oignon',40],['ail',5],['parmesan',10,'','j']],sp:['herbes'],st:['Fais revenir l’oignon et l’ail émincés dans l’huile 3 min.','Ajoute le bœuf, émiette-le et fais-le dorer 5 min.','Ajoute les légumes en petits dés, puis le coulis et 1 c. à c. d’herbes de Provence ; mijote 15 min à feu doux.','Répartis la sauce dans les boîtes selon la répartition.','Le jour même : cuis les pâtes 10 min pendant que la sauce réchauffe, ajoute le parmesan.']},
+{id:'dhal',n:'Dhal de lentilles corail, quinoa et œufs mollets',t:'plat',g:['batch'],tm:'30 min',i:[['lentilles',90,'c'],['quinoa',60,'c'],['coco',60,'f'],['epinards',100],['butternut',100],['huile',5,'f'],['oignon',40],['oeuf',110,'p','j']],sp:['cumin','curcuma'],st:['Rince le quinoa et cuis-le 12 min dans deux fois son volume d’eau.','Fais revenir l’oignon dans l’huile avec 1 c. à c. de cumin et 1 c. à c. de curcuma, 3 min.','Ajoute les lentilles rincées, la courge en cubes et trois fois leur volume d’eau ; cuis 15 min.','Ajoute les épinards et le lait de coco, 2 min, sale.','Répartis dans les boîtes selon la répartition.','Le jour même : œufs mollets, 6 min dans l’eau bouillante puis eau froide.']},
+{id:'chili',n:'Chili de poulet aux haricots rouges et riz',t:'plat',g:['batch'],tm:'35 min',i:[['poulet',160,'p'],['haricots',150,'c'],['riz',120,'c'],['coulis',150],['poivron',150],['huile',10,'f'],['oignon',40],['ail',5]],sp:['cumin','paprika'],st:['Cuis le riz 11 min dans deux fois son volume d’eau salée.','Fais revenir l’oignon et l’ail dans l’huile, ajoute le poulet en petits dés, 2 c. à c. de cumin et 1 c. à c. de paprika fumé, 5 min.','Ajoute les poivrons en dés, le coulis et les haricots rincés ; mijote 15 min.','Répartis dans les boîtes selon la répartition.']},
+{id:'tajine',n:'Tajine de poulet, pois chiches et semoule',t:'plat',g:['batch'],tm:'35 min',i:[['poulet',160,'p'],['poischiches',120,'c'],['semoule',90,'c','j'],['carotte',100],['courgette',100],['coulis',80],['huile',8,'f'],['oignon',40],['ail',5]],sp:['rasel','cannelle'],st:['Fais revenir l’oignon et l’ail dans l’huile 3 min, ajoute le poulet en morceaux et 2 c. à c. de ras el hanout, 5 min.','Ajoute carottes en rondelles, courgettes en cubes, pois chiches rincés, coulis, une pincée de cannelle et un verre d’eau ; mijote 20 min.','Répartis dans les boîtes selon la répartition.','Le jour même : verse sur la semoule son volume d’eau bouillante salée, couvre 5 min, égrène.']},
+{id:'parmentier',n:'Parmentier de bœuf à la patate douce',t:'plat',g:['batch'],tm:'45 min',i:[['boeuf',150,'p'],['patate',350,'c'],['lait',60],['carotte',80],['oignon',40],['huile',5,'f'],['parmesan',10]],sp:['herbes'],st:['Épluche les patates douces, coupe-les en cubes et cuis-les 15 min à l’eau salée. Écrase-les avec le lait.','Fais revenir l’oignon et les carottes râpées dans l’huile 3 min, ajoute le bœuf et les herbes, 6 min.','Dans des plats individuels : viande en bas, purée dessus, parmesan.','Gratine 15 min à 200 °C, laisse refroidir puis ferme les boîtes.']},
+{id:'dinde',n:'Dinde à la moutarde, haricots verts et riz',t:'plat',g:['batch'],tm:'25 min',i:[['dinde',170,'p'],['riz',120,'c'],['hverts',200],['fblanc',60],['huile',8,'f'],['oignon',40]],sp:['moutarde'],st:['Cuis le riz 11 min et les haricots verts 8 min à l’eau salée.','Fais dorer l’oignon et la dinde en lanières dans l’huile 6 min.','Hors du feu, ajoute le fromage blanc mélangé à 1 c. à s. de moutarde par portion.','Répartis dans les boîtes selon la répartition.']},
+{id:'saumon',n:'Saumon rôti, patate douce et brocolis',t:'plat',g:['frais'],tm:'30 min',i:[['saumon',130,'p'],['patate',300,'c'],['brocoli',200],['huile',5,'f'],['pain',40,'c'],['citron',50]],sp:['paprika'],st:['Préchauffe le four à 200 °C. Coupe la patate douce en cubes, mélange avec l’huile et du paprika, enfourne 25 min.','Ajoute le saumon sur la plaque pour les 12 dernières minutes, avec le jus de citron.','Cuis les brocolis 6 min à la vapeur. Sers avec le pain.']},
+{id:'poke',n:'Poke bowl thon avocat',t:'plat',g:['frais'],tm:'20 min',i:[['thon',140,'p'],['riz',80,'c'],['concombre',100],['carotte',60],['chou',50],['avocat',70,'f'],['sesame',10],['citron',50]],sp:['soja'],st:['Cuis le riz et laisse-le tiédir.','Taille les crudités en lamelles et l’avocat en tranches.','Dresse riz, thon égoutté, avocat et crudités ; arrose de 1 c. à s. de sauce soja et de citron, parsème le sésame.']},
+{id:'avantmatch',n:'Pâtes au poulet, sauce tomate légère',t:'plat',g:['frais','match'],tm:'15 min',i:[['pates',120,'c'],['poulet',120,'p'],['coulis',100],['huile',5,'f'],['parmesan',10]],sp:['herbes'],st:['Cuis les pâtes 10 min.','Pendant ce temps, fais dorer le poulet en dés dans l’huile 6 min, ajoute le coulis et les herbes, 3 min.','Mélange, parsème de parmesan. Peu de légumes et pas de sauce grasse : digestion légère.']},
+{id:'cabillaud',n:'Cabillaud, riz et haricots verts',t:'plat',g:['frais','match'],tm:'20 min',i:[['cabillaud',180,'p'],['riz',110,'c'],['hverts',200],['huile',10,'f'],['citron',50]],sp:[],st:['Cuis le riz 11 min et les haricots verts 8 min.','Poêle le cabillaud 3 min par face dans la moitié de l’huile.','Sers avec le reste d’huile en filet et le jus de citron.']},
+{id:'pthon',n:'Pâtes au thon, tomate et courgette',t:'plat',g:['frais','match'],tm:'15 min',i:[['pates',120,'c'],['thon',120,'p'],['coulis',150],['courgette',100],['huile',8,'f'],['parmesan',10]],sp:['herbes'],st:['Cuis les pâtes 10 min.','Fais sauter la courgette en dés dans l’huile 4 min, ajoute le coulis et les herbes, 3 min.','Hors du feu, ajoute le thon émietté et les pâtes ; parmesan.']},
+{id:'wraps',n:'Wraps de poulet, avocat et crudités',t:'plat',g:['frais'],tm:'15 min',i:[['tortilla',120,'c'],['poulet',150,'p'],['avocat',60,'f'],['tomate',100],['salade',40],['fblanc',50]],sp:['paprika'],st:['Fais griller le poulet en lanières avec du paprika, 6 min.','Écrase l’avocat, mélange le fromage blanc avec sel et poivre.','Garnis les tortillas : fromage blanc, avocat, poulet, tomate, salade ; roule.']},
+{id:'omelette',n:'Omelette pommes de terre, poivron et feta',t:'plat',g:['frais'],tm:'25 min',i:[['oeuf',220,'p'],['pdt',300,'c'],['poivron',100],['oignon',40],['huile',8,'f'],['feta',30]],sp:[],st:['Cuis les pommes de terre en rondelles 10 min à l’eau.','Fais-les dorer dans l’huile avec l’oignon et le poivron, 6 min.','Verse les œufs battus, émiette la feta, cuis 5 min à couvert à feu doux.']},
+{id:'tofu',n:'Tofu sauté, brocolis et riz',t:'plat',g:['frais'],tm:'20 min',i:[['tofu',200,'p'],['riz',110,'c'],['brocoli',150],['poivron',100],['huile',10,'f'],['sesame',5],['ail',5]],sp:['soja','gingembre'],st:['Cuis le riz 11 min.','Fais dorer le tofu en cubes dans l’huile 6 min, retire-le.','Saute brocolis, poivron, ail et gingembre 5 min, remets le tofu, 2 c. à s. de sauce soja, sésame.']},
+{id:'porridge',n:'Porridge skyr, banane et amandes',t:'pdj',g:[],tm:'8 min',i:[['avoine',90,'c'],['lait',300],['skyr',150,'p'],['banane',120,'c'],['miel',10,'c'],['amandes',15,'f']],sp:[],st:['Chauffe l’avoine dans le lait 4 à 5 min en remuant.','Hors du feu, ajoute le skyr, puis la banane en rondelles, le miel et les amandes concassées.']},
+{id:'oeufs',n:'Œufs brouillés, tartines et fromage blanc',t:'pdj',g:[],tm:'10 min',i:[['oeuf',165,'p'],['pain',100,'c'],['fblanc',150,'p'],['banane',120,'c'],['miel',10,'c']],sp:[],st:['Bats les œufs avec sel et poivre, cuis à feu doux en remuant jusqu’à ce qu’ils soient crémeux.','Sers sur le pain grillé. À côté : fromage blanc, banane et miel.']},
+{id:'pancakes',n:'Pancakes avoine-banane',t:'pdj',g:[],tm:'15 min',i:[['avoine',60,'c'],['oeuf',110,'p'],['banane',120,'c'],['fblanc',150,'p'],['miel',10,'c']],sp:['levure'],st:['Mixe l’avoine, les œufs, la banane et une pincée de levure.','Cuis de petits pancakes 2 min par face dans une poêle chaude.','Sers avec le fromage blanc et le miel.']},
+{id:'bowl',n:'Bowl skyr, avoine grillée et pomme',t:'pdj',g:[],tm:'5 min',i:[['skyr',250,'p'],['avoine',70,'c'],['pomme',150,'c'],['miel',15,'c'],['amandes',15,'f']],sp:['cannelle'],st:['Fais dorer l’avoine à sec 3 min avec la moitié du miel.','Verse sur le skyr avec la pomme en dés, les amandes, le reste du miel et la cannelle.']},
+{id:'overnight',n:'Overnight oats fruits rouges',t:'pdj',g:[],tm:'5 min la veille',i:[['avoine',80,'c'],['lait',200],['skyr',150,'p'],['fruitsr',100],['cacahuete',15,'f'],['miel',10,'c']],sp:[],st:['La veille : mélange l’avoine, le lait et le skyr dans un bocal.','Ajoute les fruits rouges encore surgelés, ferme, une nuit au frigo.','Le matin : beurre de cacahuète et miel par-dessus.']},
+{id:'tartines',n:'Tartines œufs-jambon et pomme',t:'pdj',g:[],tm:'10 min',i:[['pain',100,'c'],['oeuf',110,'p'],['jambon',40,'p'],['pomme',150,'c']],sp:[],st:['Fais cuire les œufs au plat ou mollets (6 min).','Grille le pain, garnis de jambon et des œufs. Une pomme à côté.']},
+{id:'banane',n:'Banane',t:'snack',g:['mini','pre'],tm:'0 min',i:[['banane',120,'c']],sp:[],st:['Rien à préparer : à manger 30 à 45 min avant l’effort.']},
+{id:'compote',n:'Compote et galettes de riz',t:'snack',g:['mini','pre'],tm:'0 min',i:[['compote',90,'c'],['galette',16,'c']],sp:[],st:['Rien à préparer : facile à digérer avant l’effort.']},
+{id:'painmiel',n:'Pain, miel et banane',t:'snack',g:['pre'],tm:'2 min',i:[['pain',80,'c'],['miel',20,'c'],['banane',120,'c'],['amandes',10,'f']],sp:[],st:['Tartine le miel sur le pain, banane et quelques amandes à côté. À prendre 1 h 30 avant la séance.']},
+{id:'boules',n:'Boules avoine-banane',t:'snack',g:['pre','snack'],tm:'10 min',i:[['avoine',60,'c'],['banane',120,'c'],['miel',15,'c'],['cacahuete',15,'f']],sp:[],st:['Écrase la banane, mélange avec l’avoine, le miel et le beurre de cacahuète.','Forme 2 ou 3 boules ; elles se gardent 2 jours au frigo.']},
+{id:'galmiel',n:'Galettes de riz, miel et banane',t:'snack',g:['pre'],tm:'2 min',i:[['galette',32,'c'],['miel',15,'c'],['banane',120,'c']],sp:[],st:['Nappe les galettes de miel, banane à côté. Léger et rapide à digérer.']},
+{id:'smoothie',n:'Smoothie récup',t:'snack',g:['post','snack'],tm:'3 min',i:[['lait',300],['banane',120,'c'],['skyr',150,'p'],['avoine',30,'c']],sp:[],st:['Mixe tout 30 secondes. Prépare-le avant de partir et garde-le au frais dans une gourde isotherme.']},
+{id:'skyrbowl',n:'Skyr, avoine et fruits rouges',t:'snack',g:['post','snack'],tm:'2 min',i:[['skyr',150,'p'],['avoine',40,'c'],['fruitsr',100],['miel',10,'c']],sp:[],st:['Mélange le tout ; les fruits surgelés décongèlent en 10 min.']},
+{id:'fbdattes',n:'Fromage blanc, dattes et avoine',t:'snack',g:['post','snack'],tm:'2 min',i:[['fblanc',200,'p'],['dattes',30,'c'],['avoine',20,'c']],sp:[],st:['Coupe les dattes, mélange avec le fromage blanc et l’avoine.']},
+{id:'tartcac',n:'Tartine beurre de cacahuète et pomme',t:'snack',g:['snack'],tm:'2 min',i:[['pain',60,'c'],['cacahuete',20,'f'],['pomme',150,'c']],sp:[],st:['Tartine le beurre de cacahuète, une pomme à côté.']},
+{id:'pommeam',n:'Pomme et amandes',t:'snack',g:['snack'],tm:'0 min',i:[['pomme',150,'c'],['amandes',20,'f']],sp:[],st:['Rien à préparer : se glisse dans le sac du cabinet.']},
+{id:'painoeuf',n:'Pain complet et œufs durs',t:'snack',g:['snack'],tm:'10 min',i:[['pain',60,'c'],['oeuf',110,'p']],sp:[],st:['Œufs durs : 10 min dans l’eau bouillante. Se préparent la veille.']},
+{id:'banchoc',n:'Banane et chocolat noir',t:'snack',g:['snack'],tm:'0 min',i:[['banane',120,'c'],['chocolat',20,'f']],sp:[],st:['Rien à préparer.']}
+];
+const RB=Object.fromEntries(R.map(r=>[r.id,r]));
+const SPORT={course:['Course (endurance fondamentale)',9,'Course'],fract:['Course fractionnée',11,'Fractionné'],muscu:['Musculation (force, explosivité)',6,'Muscu'],rugby:['Entraînement de rugby',7.5,'Rugby'],match:['Match de rugby',9.5,'Match'],velo:['Vélo',7,'Vélo'],natation:['Natation',7,'Natation'],mobil:['Mobilité, yoga',2.5,'Mobilité'],autre:['Autre (intensité modérée)',5,'Sport']};
+const DAYS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const DEFWEEK=()=>[
+{w:1,ws:'13:00',we:'19:00',s:[{k:'course',t:'09:00',d:30}]},
+{w:1,ws:'09:00',we:'19:00',s:[{k:'muscu',t:'19:15',d:60}]},
+{w:0,ws:'09:00',we:'19:00',s:[{k:'rugby',t:'19:30',d:90}]},
+{w:1,ws:'09:00',we:'19:00',s:[{k:'muscu',t:'19:15',d:60}]},
+{w:1,ws:'09:00',we:'17:00',s:[{k:'rugby',t:'19:30',d:90}]},
+{w:0,ws:'09:00',we:'19:00',s:[]},
+{w:0,ws:'09:00',we:'19:00',s:[{k:'match',t:'15:00',d:80}]}];
+const DEFP=()=>({sex:'h',age:27,h:177,w:83,act:1.2,stand:100,pk:1.9,cmin:3,cmax:7,fmin:.8});
+const def=()=>({v:1,t:0,p:DEFP(),week:DEFWEEK(),ex:[],sw:{},ck:{}});
+const KEY='nutri-sport-v1';
+function fix(x){const d=def();if(!x||x.v!==1)return d;return{v:1,t:x.t||0,p:{...d.p,...(x.p||{})},week:Array.isArray(x.week)&&x.week.length==7?x.week:d.week,ex:Array.isArray(x.ex)?x.ex:[],sw:x.sw||{},ck:x.ck||{}}}
+let S;try{S=fix(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=def()}
+let ref=null,dbOK=false,tm=0;
+const lsave=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const push=()=>{if(ref&&dbOK)ref.set(JSON.parse(JSON.stringify(S))).catch(e=>console.warn(e))};
+function save(){S.t=Date.now();lsave();clearTimeout(tm);tm=setTimeout(push,700)}
+
+// ---------- calculs ----------
+const t2m=s=>{const[a,b]=String(s||'0:0').split(':');return(+a||0)*60+(+b||0)};
+const m2t=m=>{m=Math.round(m/5)*5;const h=Math.floor(m/60),n=m%60;return h+' h'+(n?' '+String(n).padStart(2,'0'):'')};
+const dur=m=>{const h=Math.floor(m/60),n=m%60;return h?h+' h'+(n?' '+String(n).padStart(2,'0'):''):n+' min'};
+const nf=n=>Math.round(n).toLocaleString('fr-FR');
+const d1=n=>(Math.round(n*10)/10).toLocaleString('fr-FR');
+function need(d){
+ const P=S.p,D=S.week[d],w=+P.w||70;
+ const bmr=10*w+6.25*(+P.h||170)-5*(+P.age||30)+(P.sex=='f'?-161:5);
+ const base=bmr*(+P.act||1.2);
+ const wh=D.w?Math.max(0,(t2m(D.we)-t2m(D.ws))/60):0;
+ const work=wh*(+P.stand||0);
+ const sport=D.s.reduce((a,s)=>a+((SPORT[s.k]||SPORT.autre)[1]-1)*w*(+s.d||0)/60,0);
+ const kcal=base+work+sport;
+ const p=(+P.pk||1.9)*w;
+ let cgk=Math.min(+P.cmax||7,Math.max(+P.cmin||3,(+P.cmin||3)+sport/250));
+ let c=cgk*w,f=(kcal-4*p-4*c)/9;const fm=(+P.fmin||.8)*w;
+ const fx=.3*kcal/9;if(f>fx){f=fx;c=(kcal-4*p-9*f)/4;cgk=c/w}
+ if(f<fm){c=Math.max((+P.cmin||3)*w,(kcal-4*p-9*fm)/4);f=Math.max(0,(kcal-4*p-4*c)/9);cgk=c/w}
+ return{bmr,base,work,wh,sport,kcal,p,c,f,cgk}
+}
+function slots(d){
+ const D=S.week[d],ss=[...D.s].map((s,i)=>({...s,i,st:t2m(s.t),en:t2m(s.t)+(+s.d||0)})).sort((a,b)=>a.st-b.st);
+ const ws=D.w?t2m(D.ws):null,we=D.w?t2m(D.we):null,out=[];
+ const atWork=t=>ws!=null&&t>=ws&&t<we;
+ const nm=s=>(SPORT[s.k]||SPORT.autre)[2].toLowerCase();
+ const morning=ss.filter(s=>s.st<630),match=ss.find(s=>s.k=='match'&&s.st>=780&&s.st<=1080);
+ let bt=ws!=null&&ws<=600?ws-75:510,post=false;
+ for(const s of morning){out.push({k:'mini',id:'mini'+s.i,t:s.st-40,lab:'Avant la '+nm(s)});bt=Math.max(bt,s.en+30);post=true}
+ if(morning.length&&bt<morning[0].st-40)post=false;
+ out.push({k:'pdj',id:'pdj',t:bt,lab:post?'Petit-déjeuner récup':'Petit-déjeuner',post});
+ let lt=750;if(ws!=null&&ws>=660&&ws<=810)lt=ws-45;
+ if(match){lt=match.st-210;out.push({k:'plat',id:'dej',meal:'dej',t:lt,lab:'Repas d’avant-match',match:1});out.push({k:'pre',id:'pre'+match.i,t:match.st-75,lab:'Collation d’avant-match'});out.push({k:'post',id:'post'+match.i,t:match.en+15,lab:'Récup juste après le match'})}
+ else out.push({k:'plat',id:'dej',meal:'dej',t:lt,lab:'Déjeuner'});
+ let dt=1185;if(we!=null)dt=Math.max(dt,we+45);let rec=!!match;
+ for(const s of ss){if(s.st<630||s===match)continue;
+  if(s.en+45>dt-60){dt=Math.max(dt,s.en+45);rec=true}
+  if(s.st-lt>150)out.push({k:'pre',id:'pre'+s.i,t:s.st-90,lab:'Collation pré-séance'});
+  if(s.en+150<dt&&s.en>lt){out.push({k:'post',id:'post'+s.i,t:s.en+20,lab:'Collation récup'});}
+ }
+ out.push({k:'plat',id:'din',meal:'din',t:dt,lab:rec?'Dîner récup':'Dîner',rec});
+ out.sort((a,b)=>a.t-b.t);
+ for(let i=0;i<out.length-1;i++){const g=out[i+1].t-out[i].t;if(g>300){const t=Math.round((out[i].t+g/2)/15)*15;if(!ss.some(s=>t>=s.st-30&&t<=s.en)){out.splice(i+1,0,{k:'snack',id:'snack'+i,t,lab:'Collation'});i++}}}
+ for(const o of out)if(o.k!='plat'&&atWork(o.t))o.lab+=' au cabinet';
+ return{list:out,ss}
+}
+const W={pdj:25,plat:30,match:24,pre:9,mini:4,post:12,snack:8};
+const MU={pdj:[1,1,1],plat:[1,1,1],rec:[1.05,1.15,.9],match:[1,1.2,.5],pre:[.35,1.4,.3],mini:[.1,1.6,.05],post:[1.4,1.2,.3],snack:[.8,.9,1.1]};
+const mk=o=>o.match?'match':o.k=='plat'&&o.rec?'rec':o.k;
+const BATCH=[{id:1,n:'Batch 1',when:'Dimanche matin',start:6,keys:['b1a','b1b']},{id:2,n:'Batch 2',when:'Mercredi après-midi',start:2,keys:['b2a','b2b']}];
+const BMAP={b1a:[[0,'dej'],[1,'dej'],[2,'dej']],b1b:[[6,'din'],[0,'din'],[1,'din']],b2a:[[2,'din'],[3,'din'],[4,'din']],b2b:[[3,'dej'],[4,'dej'],[5,'din']]};
+const BDEF={b1a:'curry',b1b:'bolo',b2a:'dhal',b2b:'chili'};
+const bkeyOf=(d,meal)=>Object.keys(BMAP).find(k=>BMAP[k].some(([x,m])=>x==d&&m==meal));
+const PDJDEF=['porridge','oeufs','pancakes','porridge','bowl','oeufs','porridge'];
+const okR=r=>!r.i.some(e=>S.ex.includes(e[0]))&&!r.sp.some(x=>S.ex.includes(x));
+function batchDishes(){
+ const pool=R.filter(r=>r.g.includes('batch')&&okR(r)),used=[],res={};
+ for(const k of Object.keys(BMAP)){
+  if(!pool.length){res[k]=null;continue}
+  let i=pool.findIndex(r=>r.id==BDEF[k]);if(i<0)i=Object.keys(BMAP).indexOf(k);
+  i+=S.sw[k]||0;let r=null;
+  for(let j=0;j<pool.length;j++){const c=pool[(i+j)%pool.length];if(!used.includes(c.id)){r=c;break}}
+  r=r||pool[i%pool.length];used.push(r.id);res[k]=r.id
+ }
+ return res
+}
+function pick(o,d){
+ let c;
+ if(o.k=='pdj')c=R.filter(r=>r.t=='pdj');
+ else if(o.k=='plat')c=R.filter(r=>r.t=='plat'&&r.g.includes('frais')&&(!o.match||r.g.includes('match')));
+ else c=R.filter(r=>r.t=='snack'&&r.g.includes(o.k));
+ c=c.filter(okR);if(!c.length)return null;
+ let b=o.k=='pdj'?c.findIndex(r=>r.id==PDJDEF[d]):o.k=='plat'?(o.match?0:c.findIndex(r=>r.id=='saumon')+d):d+(o.t>900?2:0);
+ if(b<0)b=d;
+ const key='d'+d+'-'+o.id;
+ return{r:c[(b+(S.sw[key]||0))%c.length],key}
+}
+function solve(M){const n=M.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];const v=M[i][i]||1e-9;for(let r=0;r<n;r++){if(r==i)continue;const q=M[r][i]/v;for(let c=i;c<=n;c++)M[r][c]-=q*M[i][c]}}return M.map((r,i)=>r[n]/(r[i]||1e-9))}
+function rnd(id,q){const f=F[id];if(f.u){const st=f.u[0]*(f.u[3]||1);return Math.max(st,Math.round(q/st)*st)}const s=f.s||5;return Math.min(f.mx||1e9,Math.max(s,Math.round(q/s)*s))}
+function fit(r,T,snack,pmin=.5){
+ const gs=['p','c','f'].filter(x=>r.i.some(e=>e[2]==x));
+ const v=(id,g)=>[F[id].p*g/100,F[id].c*g/100,F[id].f*g/100,F[id].k*g/900];
+ const fx=[0,0,0,0],A=gs.map(()=>[0,0,0,0]);
+ for(const[id,g,gr]of r.i){const x=v(id,g),j=gr?gs.indexOf(gr):-1;for(let m=0;m<4;m++)(j<0?fx:A[j])[m]+=x[m]}
+ const t=[T.p,T.c,T.f,(4*T.p+4*T.c+9*T.f)/9],w=t.map(x=>1/Math.max(x,8)**2);w[3]*=4;const n=gs.length,L=.04;
+ let k=[];
+ if(n){const M=[...Array(n)].map(()=>Array(n+1).fill(0));
+  for(let a=0;a<n;a++){for(let b=0;b<n;b++){let s=0;for(let m=0;m<4;m++)s+=A[a][m]*w[m]*A[b][m];M[a][b]=s+(a==b?L:0)}let s=0;for(let m=0;m<4;m++)s+=A[a][m]*w[m]*(t[m]-fx[m]);M[a][n]=s+L}
+  const hi=snack?2:2.8;k=solve(M).map((x,j)=>Math.min(hi,Math.max(gs[j]=='p'?pmin:snack?.5:.35,isFinite(x)?x:1)))}
+ const items=r.i.map(([id,g,gr,j])=>({id,g:rnd(id,gr?g*k[gs.indexOf(gr)]:g),j:j=='j'}));
+ return{items,...tot(items)}
+}
+function tot(items){const o={k:0,p:0,c:0,f:0};for(const{id,g}of items){const f=F[id];o.k+=f.k*g/100;o.p+=f.p*g/100;o.c+=f.c*g/100;o.f+=f.f*g/100}return o}
+let PLAN=null;
+function plan(){
+ const bd=batchDishes(),days=[];
+ for(let d=0;d<7;d++){
+  const N=need(d),{list,ss}=slots(d);
+  const sw={p:0,c:0,f:0};for(const o of list){const m=MU[mk(o)];o.w=W[o.match?'match':o.k];sw.p+=o.w*m[0];sw.c+=o.w*m[1];sw.f+=o.w*m[2]}
+  for(const o of list){const m=MU[mk(o)];o.T={p:N.p*o.w*m[0]/sw.p,c:N.c*o.w*m[1]/sw.c,f:N.f*o.w*m[2]/sw.f};
+   const bk=o.k=='plat'&&!o.match&&bkeyOf(d,o.meal);
+   let r=null,key;
+   if(bk&&bd[bk]){r=RB[bd[bk]];key=bk;o.batch=bk}
+   else{const p=pick(o,d);if(p){r=p.r;key=p.key}}
+   o.key=key;o.r=r;if(r)Object.assign(o,fit(r,o.T,o.k!='pdj'&&o.k!='plat',o.k=='plat'?.8:o.k=='pdj'?.6:.5))
+  }
+  const tt={k:0,p:0,c:0,f:0};for(const o of list)if(o.r)for(const x of'kpcf')tt[x]+=o[x];
+  days.push({d,N,list,ss,tt})
+ }
+ return PLAN={days,bd}
+}
+
+// ---------- affichage ----------
+const de=n=>/^[aeiouyhéèêâîôœ]/i.test(n)&&!/^haricot/i.test(n)?'d’'+n:'de '+n;
+function ing(id,g){const f=F[id];if(f.u){const n=g/f.u[0],w=Math.floor(n),h=n-w>.25;const q=(w?w:'')+(h?'½':'');return q+' '+(n>1?f.u[2]:f.u[1])+(f.h?' ('+nf(g)+' g)':'')}return nf(g)+(f.l?' ml ':' g ')+de(f.n)}
+const BSVG='<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg>';
+let sel=(new Date().getDay()+6)%7;
+function band(){
+ const P=PLAN,mx=Math.max(3800,...P.days.map(x=>x.N.kcal)),mn=1200;
+ $('#week').innerHTML=P.days.map(({d,N,ss})=>{const h=Math.max(8,(N.kcal-mn)/(mx-mn)*100),C=N.c*4,Pk=N.p*4,Fk=N.f*9,s=C+Pk+Fk;
+  const lab=ss.length?ss.map(x=>(SPORT[x.k]||SPORT.autre)[2]).join(', '):'Repos';
+  return`<button data-d="${d}" aria-pressed="${d==sel}" aria-label="${DAYS[d]}, ${nf(N.kcal)} kcal"><div class="col"><div class="stk" style="height:${h}%"><i style="flex:${C/s};background:#f2b63c"></i><i style="flex:${Pk/s};background:#ff8466"></i><i style="flex:${Fk/s};background:#a9d6a0"></i></div></div><div class="wl"><b>${DAYS[d].slice(0,3)}</b>${nf(N.kcal)}<br><span>${lab}</span></div></button>`}).join('');
+ const avg=P.days.reduce((a,x)=>a+x.N.kcal,0)/7;
+ $('#sub').textContent=`Moyenne ${nf(avg)} kcal par jour · ${S.p.w} kg`;
+}
+function mrow(lab,v,t,col){const pc=Math.min(100,v/t*100);return`<div class="mr"><span>${lab}</span><div class="bar"><i style="width:${pc}%;background:${col}"></i></div><span><b>${nf(v)}</b> / ${nf(t)} g</span></div>`}
+function vJour(){
+ const D=PLAN.days[sel],N=D.N,W0=S.week[sel];
+ const ev=[];
+ if(W0.w)ev.push({t:t2m(W0.ws),h:`<div class="ev"><span class="dot" style="background:var(--mut)"></span><span><b>Cabinet</b> · ${m2t(t2m(W0.ws))} – ${m2t(t2m(W0.we))}, debout</span></div>`});
+ for(const s of D.ss)ev.push({t:s.st+.5,h:`<div class="ev"><span class="dot" style="background:var(--tom)"></span><span><b>${(SPORT[s.k]||SPORT.autre)[0]}</b> · ${m2t(s.st)}, ${dur(+s.d)} · ≈ ${nf(((SPORT[s.k]||SPORT.autre)[1]-1)*S.p.w*s.d/60)} kcal</span></div>`});
+ for(const o of D.list)ev.push({t:o.t+.2,h:meal(o)});
+ ev.sort((a,b)=>a.t-b.t);
+ return`<div class="dh"><h2>${DAYS[sel]}</h2><div class="arr"><button class="ib" data-nav="-1" aria-label="Jour précédent"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ib" data-nav="1" aria-label="Jour suivant"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+ <p class="sum"><b>${nf(N.kcal)} kcal</b> à couvrir · glucides ${d1(N.cgk)} g/kg</p>
+ <p class="mut small" style="margin:0">Base ${nf(N.base)} (métabolisme ${nf(N.bmr)} × ${d1(S.p.act)})${N.work?` + cabinet ${nf(N.work)} (${d1(N.wh)} h debout)`:''}${N.sport?` + séances ${nf(N.sport)}`:''}</p>
+ <div class="macros">${mrow('Protéines',D.tt.p,N.p,'var(--tom)')}${mrow('Glucides',D.tt.c,N.c,'var(--cc)')}${mrow('Lipides',D.tt.f,N.f,'var(--fat)')}<p class="mut small" style="margin:0">Les repas ci-dessous apportent ${nf(D.tt.k)} kcal. Féculents, viandes et poissons pesés crus.</p></div>
+ <div class="agenda">${ev.map(e=>e.h).join('')}</div>`
+}
+function meal(o){
+ if(!o.r)return`<article class="meal"><div class="mh"><span class="tm">${m2t(o.t)}</span><span>${o.lab}</span></div><p>Aucune recette possible avec tes exclusions. Retire un aliment exclu dans Réglages.</p></article>`;
+ const r=o.r,b=o.batch&&BATCH.find(x=>x.keys.includes(o.batch));
+ const main=o.items.filter(x=>!x.j),jr=o.items.filter(x=>x.j);
+ return`<article class="meal"><div class="mh"><span class="tm">${m2t(o.t)}</span><span>${o.lab}</span>${b?`<span class="tag b">${b.n} · ${b.when.toLowerCase()}</span>`:''}</div>
+ <h3>${r.n}</h3><div class="mac"><b>${nf(o.k)} kcal</b> · P ${nf(o.p)} g · G ${nf(o.c)} g · L ${nf(o.f)} g</div>
+ <ul class="ing">${main.map(x=>`<li>${ing(x.id,x.g)}</li>`).join('')}${jr.map(x=>`<li>${ing(x.id,x.g)} <span class="jour">(le jour même)</span></li>`).join('')}</ul>
+ ${r.sp.length?`<div class="note">Assaisonnement : ${r.sp.map(x=>F[x].n).join(', ')}, sel, poivre</div>`:''}
+ ${b?`<div class="note">Sort de la boîte du ${b.n.toLowerCase()} : réchauffe 3 min.${jr.length?' Cuis le reste au moment.':''}</div>`:''}
+ <details><summary>Préparation · ${r.tm}${b?' (recette du batch)':''}</summary><ol>${r.st.map(s=>`<li>${s}</li>`).join('')}</ol></details>
+ <div class="row"><button class="btn" data-sw="${o.key}">${BSVG}${b?'Autre plat pour ses 3 repas':'Autre recette'}</button></div></article>`
+}
+function portions(k){
+ const out=[];const st=BATCH.find(b=>b.keys.includes(k)).start;
+ for(const D of PLAN.days)for(const o of D.list)if(o.batch==k)out.push({d:D.d,o});
+ return out.sort((a,b)=>((a.d-st+7)%7)-((b.d-st+7)%7))
+}
+function sumItems(arr){const m={};for(const x of arr)m[x.id]=(m[x.id]||0)+x.g;return m}
+function vBatch(){
+ return`<div class="sec"><h2>Batch cooking</h2><p class="lead">Deux sessions d’environ 1 h couvrent tes déjeuners et dîners de semaine. Les plats cuits se gardent 3 jours au frigo, d’où la coupure du mercredi. Les quantités suivent la dépense de chaque jour où le plat est mangé.</p></div>`+
+ BATCH.map(b=>`<section class="card"><h3>${b.n} · ${b.when}</h3><p class="note">Lance d’abord le féculent, puis les deux plats en parallèle dans deux casseroles. Prévois ${b.keys.reduce((a,k)=>a+portions(k).length,0)} boîtes étiquetées avec le jour.</p>`+
+ b.keys.map(k=>{const id=PLAN.bd[k];if(!id)return'<p>Aucun plat batch possible avec tes exclusions.</p>';const r=RB[id],P=portions(k);
+  const all=P.flatMap(x=>x.o.items),cook=sumItems(all.filter(x=>!x.j)),jr=sumItems(all.filter(x=>x.j));
+  const mainIds=r.i.filter(e=>e[2]=='p'||e[2]=='c').map(e=>e[0]);
+  return`<div class="dish"><h4>${r.n}</h4><p class="mut small" style="margin:2px 0 0">${P.length} portions · ${r.tm}</p>
+  <div class="cols"><div><h5>À cuisiner</h5><ul class="ing">${Object.entries(cook).map(([i,g])=>`<li>${ing(i,g)}</li>`).join('')}</ul>${r.sp.length?`<div class="note">Assaisonnement : ${r.sp.map(x=>F[x].n).join(', ')}</div>`:''}${Object.keys(jr).length?`<h5>Le jour même, au total</h5><ul class="ing">${Object.entries(jr).map(([i,g])=>`<li>${ing(i,g)}</li>`).join('')}</ul>`:''}</div>
+  <div><h5>Répartition (poids crus)</h5><div class="rep">${P.map(({d,o})=>`<div><b>${DAYS[d].slice(0,3)} ${o.meal=='dej'?'midi':'soir'}</b><span>${o.items.filter(x=>mainIds.includes(x.id)).map(x=>ing(x.id,x.g)).join(', ')} · ${nf(o.k)} kcal</span></div>`).join('')}</div></div></div>
+  <details><summary>Étapes</summary><ol>${r.st.map(s=>`<li>${s}</li>`).join('')}</ol></details>
+  <div class="row"><button class="btn" data-sw="${k}">${BSVG}Autre plat</button></div></div>`}).join('')+`</section>`).join('')+
+ `<p class="note">Les pâtes, la semoule, les œufs mollets et les repas frais (avant-match, samedi midi) se préparent le jour même en moins de 20 minutes.</p>`
+}
+function shopData(){
+ const m={},sp=new Set();
+ for(const D of PLAN.days)for(const o of D.list)if(o.r){for(const x of o.items)m[x.id]=(m[x.id]||0)+x.g;o.r.sp.forEach(s=>sp.add(s))}
+ const rows=Object.entries(m).filter(([,g])=>g>0).map(([id,g])=>{const f=F[id];let q;
+  if(f.u&&!f.b){const n=Math.ceil(g/f.u[0]-.05);q=n+' '+(n>1?f.u[2]:f.u[1])+(f.h?' (≈ '+nf(g)+' g)':'')}
+  else if(f.b){const n=Math.max(1,Math.ceil(g/f.b[0]-.15));q=n+' '+(n>1?f.b[2]:f.b[1])+(id=='ail'?'':' (≈ '+nf(g)+' g)')}
+  else{const r=Math.ceil(g/10)*10;q=r>=1000?d1(r/1000)+(f.l?' L':' kg'):r+(f.l?' ml':' g')}
+  return{id,a:f.a,n:f.n,q}});
+ for(const s of sp)rows.push({id:s,a:F[s].a,n:F[s].n,q:''});
+ return rows
+}
+function vCourses(){
+ const rows=shopData(),done=rows.filter(r=>S.ck[r.id]).length;
+ const g=Object.keys(AIS).map(a=>[a,rows.filter(r=>r.a==a).sort((x,y)=>x.n.localeCompare(y.n,'fr'))]).filter(x=>x[1].length);
+ return`<div class="sec"><h2>Liste de courses</h2><p class="lead">Tout ce qu’il faut pour les repas du lundi au dimanche, batchs compris, arrondi à l’achat.</p></div>
+ <div class="prog"><i style="width:${rows.length?done/rows.length*100:0}%"></i></div><p class="mut small" style="margin:0">${done} sur ${rows.length} articles cochés</p>
+ <div class="row"><button class="btn pri" id="copy"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copier la liste</button><button class="btn" id="unck">Tout décocher</button></div>
+ ${g.map(([a,rs])=>`<div class="aisle"><h3>${AIS[a]}</h3>${rs.map(r=>`<label class="chk ${S.ck[r.id]?'on':''}"><input type="checkbox" data-ck="${r.id}" ${S.ck[r.id]?'checked':''}><span>${r.n.charAt(0).toUpperCase()+r.n.slice(1)}</span><small>${r.q}</small></label>`).join('')}</div>`).join('')}`
+}
+function num(id,lab,v,step,min,max){return`<label class="f">${lab}<input type="number" id="p-${id}" data-p="${id}" value="${v}" step="${step}" min="${min}" max="${max}" inputmode="decimal"></label>`}
+function vReg(){
+ const P=S.p;
+ const foods=Object.entries(F);
+ return`<div class="sec"><h2>Réglages</h2><p class="mut small" id="store">${dbOK?'Enregistrés sur ton compte Claude : retrouvés sur tous tes appareils.':'Enregistrés sur cet appareil. Exporte-les de temps en temps pour en garder une copie.'}</p></div>
+ <section class="card"><h3>Profil</h3><div class="fg" style="margin-top:10px">
+ <label class="f">Sexe<select id="p-sex" data-p="sex"><option value="h" ${P.sex=='h'?'selected':''}>Homme</option><option value="f" ${P.sex=='f'?'selected':''}>Femme</option></select></label>
+ ${num('age','Âge (ans)',P.age,1,14,90)}${num('h','Taille (cm)',P.h,1,130,220)}${num('w','Poids (kg)',P.w,.5,35,180)}</div></section>
+ <section class="card"><h3>Calcul</h3><div class="fg" style="margin-top:10px">
+ ${num('act','Facteur d’activité',P.act,.05,1,1.6)}${num('stand','Travail debout (kcal/h)',P.stand,10,0,250)}${num('pk','Protéines (g/kg)',P.pk,.1,1,3)}${num('cmin','Glucides jour calme (g/kg)',P.cmin,.5,1,6)}${num('cmax','Glucides jour chargé (g/kg)',P.cmax,.5,3,12)}${num('fmin','Lipides minimum (g/kg)',P.fmin,.1,.5,1.5)}</div>
+ <p class="note">Dépense = Mifflin-St Jeor × facteur d’activité + heures de cabinet × kcal/h + coût net des séances (MET − 1 × poids × durée). Les glucides montent d’1 g/kg par 250 kcal de séance, entre les deux bornes ; les lipides complètent.</p></section>
+ <section class="card"><h3>Semaine type</h3>${S.week.map((D,d)=>`<div class="day"><h4>${DAYS[d]}</h4>
+ <div class="wk"><label class="sw"><input type="checkbox" data-wd="${d}" data-f="w" ${D.w?'checked':''}>Travail au cabinet</label>${D.w?`<label class="f">Début<input type="time" id="w${d}s" data-wd="${d}" data-f="ws" value="${D.ws}"></label><label class="f">Fin<input type="time" id="w${d}e" data-wd="${d}" data-f="we" value="${D.we}"></label>`:''}</div>
+ ${D.s.map((s,i)=>`<div class="ses"><label class="f">Séance<select id="s${d}-${i}k" data-sd="${d}" data-si="${i}" data-f="k">${Object.entries(SPORT).map(([k,v])=>`<option value="${k}" ${k==s.k?'selected':''}>${v[0]}</option>`).join('')}</select></label><label class="f">Heure<input type="time" id="s${d}-${i}t" data-sd="${d}" data-si="${i}" data-f="t" value="${s.t}"></label><label class="f">Durée (min)<input type="number" id="s${d}-${i}d" data-sd="${d}" data-si="${i}" data-f="d" value="${s.d}" min="10" max="300" step="5" inputmode="numeric"></label><button class="ib" data-del="${d}-${i}" aria-label="Supprimer la séance"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}
+ <div class="row"><button class="btn" data-add="${d}">Ajouter une séance</button></div></div>`).join('')}
+ <div class="row"><button class="btn" id="resetw">Remettre ma semaine type</button></div></section>
+ <section class="card"><h3>Aliments exclus</h3><p class="note">Touche un aliment pour l’exclure : les recettes qui le contiennent ne sont plus proposées.</p>
+ ${Object.keys(AIS).map(a=>{const fs=foods.filter(([,f])=>f.a==a);return fs.length?`<h5 style="margin:14px 0 2px">${AIS[a]}</h5><div class="chips">${fs.map(([id,f])=>`<button class="chip" data-ex="${id}" aria-pressed="${S.ex.includes(id)}">${f.n}</button>`).join('')}</div>`:''}).join('')}</section>
+ <section class="card"><h3>Sauvegarde</h3><p class="note">Un fichier avec ton profil, ta semaine, tes exclusions et tes recettes choisies.</p><div class="row"><button class="btn" id="exp">Exporter mes réglages</button><label class="btn" for="imp">Importer un fichier</label><input type="file" id="imp" accept=".json,application/json" hidden></div></section>
+ <section class="card"><h3>Recettes</h3><p class="note">Tu as changé ${Object.values(S.sw).reduce((a,b)=>a+b,0)} recette(s) d’un tap.</p><div class="row"><button class="btn" id="resetsw">Revenir aux recettes de départ</button></div></section>`
+}
+const views={jour:vJour,batch:vBatch,courses:vCourses,reglages:vReg};
+let cur='jour';
+function render(keepScroll){
+ plan();band();
+ const v=location.hash.slice(1);cur=views[v]?v:'jour';
+ const y=scrollY;$('#view').innerHTML=views[cur]();if(keepScroll)scrollTo(0,y);
+ document.querySelectorAll('nav.tabs a').forEach(a=>a.dataset.v==cur?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+$('#week').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;sel=+b.dataset.d;if(cur!='jour')location.hash='jour';else render()});
+$('#view').addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.nav){sel=(sel+ +t.dataset.nav+7)%7;render();return}
+ if(t.dataset.sw){S.sw[t.dataset.sw]=(S.sw[t.dataset.sw]||0)+1;save();render(true);toast('Nouvelle recette');return}
+ if(t.dataset.ex){const id=t.dataset.ex,i=S.ex.indexOf(id);i<0?S.ex.push(id):S.ex.splice(i,1);save();render(true);return}
+ if(t.dataset.add){const d=+t.dataset.add;S.week[d].s.push({k:'muscu',t:'18:30',d:60});save();render(true);return}
+ if(t.dataset.del){const[d,i]=t.dataset.del.split('-').map(Number);S.week[d].s.splice(i,1);save();render(true);return}
+ if(t.id=='resetw'){S.week=DEFWEEK();save();render(true);toast('Semaine type remise');return}
+ if(t.id=='resetsw'){S.sw={};save();render(true);toast('Recettes de départ');return}
+ if(t.id=='exp'){const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='nutrition-reglages.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
+ if(t.id=='unck'){S.ck={};save();render(true);return}
+ if(t.id=='copy'){const rows=shopData();const txt=Object.keys(AIS).map(a=>{const rs=rows.filter(r=>r.a==a&&!S.ck[r.id]);return rs.length?AIS[a]+'\n'+rs.map(r=>'- '+r.n+(r.q?' : '+r.q:'')).join('\n'):''}).filter(Boolean).join('\n\n');
+  navigator.clipboard.writeText(txt).then(()=>toast('Liste copiée')).catch(()=>toast('Copie refusée par le navigateur'));return}
+});
+$('#view').addEventListener('change',e=>{
+ const t=e.target,ds=t.dataset;
+ if(t.id=='imp'&&t.files[0]){t.files[0].text().then(x=>{const o=JSON.parse(x);if(!o||o.v!==1)throw 0;S=fix(o);save();render(true);toast('Réglages importés')}).catch(()=>toast('Fichier non reconnu'));return}
+ if(ds.ck){t.checked?S.ck[ds.ck]=1:delete S.ck[ds.ck];t.closest('.chk').classList.toggle('on',t.checked);save();const rows=shopData(),n=rows.filter(r=>S.ck[r.id]).length;$('.prog i').style.width=n/rows.length*100+'%';$('.prog+p').textContent=n+' sur '+rows.length+' articles cochés';return}
+ if(ds.p){S.p[ds.p]=ds.p=='sex'?t.value:+t.value||DEFP()[ds.p];save();plan();band();return}
+ if(ds.wd){const D=S.week[+ds.wd];if(ds.f=='w'){D.w=t.checked?1:0;save();render(true);return}if(t.value)D[ds.f]=t.value;save();plan();band();return}
+ if(ds.sd){const s=S.week[+ds.sd].s[+ds.si];s[ds.f]=ds.f=='d'?Math.max(10,+t.value||60):t.value||s[ds.f];save();plan();band();return}
+});
+render();
+if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{try{
+ if(!window.claude?.use)return;
+ const[u,db]=await Promise.all([window.claude.use('user'),window.claude.use('db')]);if(!u||!db)return;
+ const id=await u.id();if(!id)return;ref=db.doc('data/users/'+id+'/nutrition');
+ const sn=await ref.get();dbOK=true;
+ if(sn.exists){const x=sn.data();if(x&&(x.t||0)>(S.t||0)){S=fix(JSON.parse(JSON.stringify(x)));lsave();render(true)}else if((S.t||0)>(x?.t||0))push()}
+ else if(S.t)push();
+ const st=$('#store');if(st)st.textContent='Enregistrés sur ton compte Claude : retrouvés sur tous tes appareils.';
+}catch(e){console.warn(e)}})();
+}
+</script>
+</body></html>
